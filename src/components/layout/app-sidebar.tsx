@@ -8,7 +8,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
 } from "@/components/ui/sidebar";
-import { Shield, Video, Upload } from "lucide-react";
+import { Shield, Video, Upload, ParkingCircle } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -48,6 +48,18 @@ export function AppSidebar() {
               <Link href="/upload">
                 <Upload />
                 <span>Upload Footage</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname === "/parking"}
+              tooltip={{ children: "Parking Guard" }}
+            >
+              <Link href="/parking">
+                <ParkingCircle />
+                <span>Parking Guard</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

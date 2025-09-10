@@ -6,6 +6,12 @@
       "description": "A view from a car's dashboard camera on a city street at night.",
       "imageUrl": "https://picsum.photos/seed/dashcam/1280/720",
       "imageHint": "dashcam street"
+    },
+    {
+      "id": "parking-lot-view",
+      "description": "A view from a car in a parking lot.",
+      "imageUrl": "https://picsum.photos/seed/parking/1280/720",
+      "imageHint": "parking lot car"
     }
   ]
 }

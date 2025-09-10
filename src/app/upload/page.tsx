@@ -46,7 +46,13 @@ export default function UploadPage() {
         const base64Data = reader.result as string;
         const result = await analyzeVideo(base64Data);
         if (result.success) {
-          setAnalysisResult(result.data);
+          const now = new Date();
+          const updatedData = {
+            ...result.data,
+            date: now.toLocaleDateString(),
+            time: now.toLocaleTimeString(),
+          };
+          setAnalysisResult(updatedData);
         } else {
           setError(result.error);
         }
