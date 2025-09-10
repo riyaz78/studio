@@ -3,9 +3,9 @@
   "placeholderImages": [
     {
       "id": "dashcam-view",
-      "description": "A view from a car's dashboard camera on a city street at night.",
-      "imageUrl": "https://picsum.photos/seed/dashcam/1280/720",
-      "imageHint": "dashcam street"
+      "description": "A minor collision between a car and a motorcycle on a city street.",
+      "imageUrl": "https://images.unsplash.com/photo-1579738367415-a1c978543743?q=80&w=1280",
+      "imageHint": "car collision"
     },
     {
       "id": "parking-lot-view",

@@ -27,10 +27,10 @@ export default function LivePage() {
     setReport(null);
     setTimeout(() => {
       setReport({
-        licensePlate: "KA-01-AB-1234",
+        licensePlate: "DL-3S-AB-5432",
         timestamp: new Date().toLocaleString(),
-        location: "Bangalore, India",
-        eventDescription: "A minor collision occurred at a traffic intersection. The other vehicle, a white sedan, ran a red light and scraped against the front bumper of this vehicle.",
+        location: "Delhi, India",
+        eventDescription: "A minor collision occurred with a motorcycle. The motorcycle scraped against the front left side of the vehicle.",
       });
       setIsLoading(false);
     }, 3000);
