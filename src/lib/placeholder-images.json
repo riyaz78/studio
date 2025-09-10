@@ -1,3 +1,11 @@
+
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "dashcam-view",
+      "description": "A view from a car's dashboard camera on a city street at night.",
+      "imageUrl": "https://picsum.photos/seed/dashcam/1280/720",
+      "imageHint": "dashcam street"
+    }
+  ]
 }
