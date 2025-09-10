@@ -10,7 +10,7 @@
     {
       "id": "parking-lot-view",
       "description": "A view from a car in a parking lot.",
-      "imageUrl": "https://picsum.photos/seed/parking/1280/720",
+      "imageUrl": "https://images.unsplash.com/photo-1570428513541-2d89d23311a2?q=80&w=1280",
       "imageHint": "parking lot car"
     }
   ]
