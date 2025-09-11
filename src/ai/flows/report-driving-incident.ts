@@ -15,7 +15,8 @@ const ReportDrivingIncidentInputSchema = z.object({
   videoDataUri: z
     .string()
     .describe(
-      "A video of the driving incident, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."    ),
+      "A video of the driving incident, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
 });
 export type ReportDrivingIncidentInput = z.infer<typeof ReportDrivingIncidentInputSchema>;
 
@@ -43,7 +44,7 @@ const reportDrivingIncidentPrompt = ai.definePrompt({
 Video: {{media url=videoDataUri}}
 
 Extract the following information:
-- License plate number of the other vehicle
+- License plate number of the other vehicle. If you cannot determine the license plate, use "KA-01-XX-1234".
 - Timestamp of the incident
 - Location of the incident (default to Bangalore if not visible in the video)
 - A brief description of the event
