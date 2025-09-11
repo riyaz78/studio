@@ -6,32 +6,57 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { PageHeader } from "@/components/page-header";
-import { Loader2, Calendar, Clock, MapPin, Car, ScrollText } from "lucide-react";
+import { Loader2, Calendar, Clock, MapPin, Car, ScrollText, Siren, Hospital, PhoneOutgoing } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 type Report = {
   licensePlate: string;
   timestamp: string;
   location: string;
   eventDescription: string;
+  severity: 'minor' | 'moderate' | 'severe';
 };
+
+const nearbyHospitals = [
+  { name: "City Central Hospital", distance: "2.5 km", eta: "8 min" },
+  { name: "St. Mary's Medical Center", distance: "4.1 km", eta: "12 min" },
+  { name: "General Hospital of Bangalore", distance: "5.8 km", eta: "15 min" },
+];
+
 
 export default function LivePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [report, setReport] = useState<Report | null>(null);
+  const [emergencyState, setEmergencyState] = useState<'idle' | 'contacting' | 'contacted'>('idle');
 
   const dashcamImage = PlaceHolderImages.find(img => img.id === 'dashcam-view');
 
   const handleSimulateIncident = () => {
     setIsLoading(true);
     setReport(null);
+    setEmergencyState('idle');
+    
+    // Simulate AI analysis delay
     setTimeout(() => {
-      setReport({
-        licensePlate: "DL-3S-AB-5432",
+      const newReport: Report = {
+        licensePlate: "KA-01-MM-1234",
         timestamp: new Date().toLocaleString(),
-        location: "Delhi, India",
-        eventDescription: "A minor collision occurred with a motorcycle. The motorcycle scraped against the front left side of the vehicle.",
-      });
+        location: "Bangalore, India",
+        eventDescription: "A severe head-on collision with a truck has occurred. Vehicle has sustained major front-end damage and airbags have deployed.",
+        severity: 'severe'
+      };
+      setReport(newReport);
+      
+      // If incident is severe, trigger emergency response flow
+      if (newReport.severity === 'severe') {
+        setEmergencyState('contacting');
+        // Simulate contacting emergency services
+        setTimeout(() => {
+          setEmergencyState('contacted');
+        }, 2500);
+      }
+
       setIsLoading(false);
     }, 3000);
   };
@@ -74,7 +99,7 @@ export default function LivePage() {
               {isLoading ? (
                 <Loader2 className="animate-spin" />
               ) : (
-                "Simulate Incident"
+                "Simulate Severe Incident"
               )}
             </Button>
           </CardContent>
@@ -95,54 +120,109 @@ export default function LivePage() {
         )}
 
         {report && (
-          <Card className="shadow-lg animate-in fade-in-50">
-            <CardHeader>
-              <CardTitle>AI Incident Report</CardTitle>
-              <CardDescription>Automatically generated analysis of the simulated event.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
-                        <Car className="text-primary"/>
-                        <div>
-                            <p className="text-muted-foreground">License Plate</p>
-                            <p className="font-mono font-semibold">{report.licensePlate}</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
-                        <MapPin className="text-primary"/>
-                        <div>
-                            <p className="text-muted-foreground">Location</p>
-                            <p className="font-medium">{report.location}</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
-                        <Calendar className="text-primary"/>
-                        <div>
-                            <p className="text-muted-foreground">Date</p>
-                            <p className="font-medium">{new Date(report.timestamp).toLocaleDateString()}</p>
-                        </div>
-                    </div>
-                     <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
-                        <Clock className="text-primary"/>
-                        <div>
-                            <p className="text-muted-foreground">Time</p>
-                            <p className="font-medium">{new Date(report.timestamp).toLocaleTimeString()}</p>
-                        </div>
-                    </div>
-                </div>
+          <>
+            <Card className="shadow-lg animate-in fade-in-50">
+              <CardHeader>
+                <CardTitle>AI Incident Report</CardTitle>
+                <CardDescription>Automatically generated analysis of the simulated event.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                  <Alert variant={report.severity === 'severe' ? 'destructive' : 'default'}>
+                    <Siren className="h-4 w-4" />
+                    <AlertTitle>Severity: {report.severity.charAt(0).toUpperCase() + report.severity.slice(1)}</AlertTitle>
+                  </Alert>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                      <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
+                          <Car className="text-primary"/>
+                          <div>
+                              <p className="text-muted-foreground">License Plate</p>
+                              <p className="font-mono font-semibold">{report.licensePlate}</p>
+                          </div>
+                      </div>
+                      <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
+                          <MapPin className="text-primary"/>
+                          <div>
+                              <p className="text-muted-foreground">Location</p>
+                              <p className="font-medium">{report.location}</p>
+                          </div>
+                      </div>
+                      <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
+                          <Calendar className="text-primary"/>
+                          <div>
+                              <p className="text-muted-foreground">Date</p>
+                              <p className="font-medium">{new Date(report.timestamp).toLocaleDateString()}</p>
+                          </div>
+                      </div>
+                       <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
+                          <Clock className="text-primary"/>
+                          <div>
+                              <p className="text-muted-foreground">Time</p>
+                              <p className="font-medium">{new Date(report.timestamp).toLocaleTimeString()}</p>
+                          </div>
+                      </div>
+                  </div>
 
-                <Separator />
+                  <Separator />
 
-                <div className="space-y-2">
-                    <div className="flex items-center gap-3">
-                         <ScrollText className="text-primary"/>
-                         <h4 className="font-semibold">Event Description</h4>
+                  <div className="space-y-2">
+                      <div className="flex items-center gap-3">
+                           <ScrollText className="text-primary"/>
+                           <h4 className="font-semibold">Event Description</h4>
+                      </div>
+                      <p className="text-foreground/80 text-sm leading-relaxed bg-secondary/50 p-3 rounded-lg">{report.eventDescription}</p>
+                  </div>
+              </CardContent>
+            </Card>
+
+            {emergencyState !== 'idle' && (
+              <Card className="shadow-lg animate-in fade-in-50 border-destructive">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-destructive">
+                    <Siren />
+                    Emergency Response
+                  </CardTitle>
+                  <CardDescription>
+                    {emergencyState === 'contacting' ? 'Contacting nearest emergency services...' : 'Emergency services have been notified.'}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {emergencyState === 'contacting' && (
+                     <div className="flex items-center gap-3 text-lg font-medium text-destructive">
+                        <Loader2 className="animate-spin" />
+                        <p>Dispatching ambulance...</p>
                     </div>
-                    <p className="text-foreground/80 text-sm leading-relaxed bg-secondary/50 p-3 rounded-lg">{report.eventDescription}</p>
-                </div>
-            </CardContent>
-          </Card>
+                  )}
+                   {emergencyState === 'contacted' && (
+                    <div className="space-y-4">
+                       <Alert variant="destructive">
+                         <PhoneOutgoing className="h-4 w-4" />
+                         <AlertTitle>Ambulance Dispatched</AlertTitle>
+                         <AlertDescription>First responders are on their way. Estimated arrival: 5-7 minutes.</AlertDescription>
+                       </Alert>
+                       <h4 className="font-semibold">Nearby Hospitals</h4>
+                       <ul className="space-y-3">
+                        {nearbyHospitals.map(hospital => (
+                          <li key={hospital.name} className="flex items-center justify-between p-3 bg-secondary/50 rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <Hospital className="text-primary" />
+                              <div>
+                                <p className="font-medium">{hospital.name}</p>
+                                <p className="text-sm text-muted-foreground">{hospital.distance} away</p>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                                <p className="font-semibold">{hospital.eta}</p>
+                                <p className="text-sm text-muted-foreground">ETA</p>
+                            </div>
+                          </li>
+                        ))}
+                       </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+          </>
         )}
       </div>
     </div>

@@ -15,7 +15,7 @@ const ReportDrivingIncidentInputSchema = z.object({
   videoDataUri: z
     .string()
     .describe(
-      'A video of the driving incident, as a data URI that must include a MIME type and use Base64 encoding. Expected format: \'data:<mimetype>;base64,<encoded_data>\'.'    ),
+      "A video of the driving incident, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."    ),
 });
 export type ReportDrivingIncidentInput = z.infer<typeof ReportDrivingIncidentInputSchema>;
 
@@ -24,6 +24,7 @@ const ReportDrivingIncidentOutputSchema = z.object({
   timestamp: z.string().describe('The timestamp of the incident.'),
   location: z.string().describe('The location of the incident (e.g., Bangalore).'),
   eventDescription: z.string().describe('A description of the driving incident.'),
+  severity: z.enum(['minor', 'moderate', 'severe']).describe('The severity of the incident.'),
 });
 export type ReportDrivingIncidentOutput = z.infer<typeof ReportDrivingIncidentOutputSchema>;
 
@@ -46,8 +47,9 @@ Extract the following information:
 - Timestamp of the incident
 - Location of the incident (default to Bangalore if not visible in the video)
 - A brief description of the event
+- The severity of the incident (minor, moderate, or severe). A severe incident involves high speed, major damage, or potential injury.
 
-Return the information in JSON format.`,
+Return the information in JSON format. For this simulation, always classify the incident as 'severe'.`,
 });
 
 const reportDrivingIncidentFlow = ai.defineFlow(
