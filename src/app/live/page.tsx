@@ -1,22 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { PageHeader } from "@/components/page-header";
-import { Loader2, Calendar, Clock, MapPin, Car, ScrollText, Siren, Hospital, PhoneOutgoing } from "lucide-react";
+import { Loader2, Calendar, Clock, MapPin, Car, ScrollText, Siren, Hospital, PhoneOutgoing, AlertTriangle, UploadCloud, FileVideo } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
-type Report = {
-  licensePlate: string;
-  timestamp: string;
-  location: string;
-  eventDescription: string;
-  severity: 'minor' | 'moderate' | 'severe';
-};
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { reportDrivingIncident } from "@/lib/actions/ai";
+import type { ReportDrivingIncidentOutput } from "@/ai/flows/report-driving-incident";
 
 const nearbyHospitals = [
   { name: "City Central Hospital", distance: "2.5 km", eta: "8 min" },
@@ -26,39 +20,67 @@ const nearbyHospitals = [
 
 
 export default function LivePage() {
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+
   const [isLoading, setIsLoading] = useState(false);
-  const [report, setReport] = useState<Report | null>(null);
+  const [report, setReport] = useState<ReportDrivingIncidentOutput | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [emergencyState, setEmergencyState] = useState<'idle' | 'contacting' | 'contacted'>('idle');
 
-  const dashcamImage = PlaceHolderImages.find(img => img.id === 'dashcam-view');
 
-  const handleSimulateIncident = () => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("video/")) {
+      toast({
+        variant: "destructive",
+        title: "Invalid File Type",
+        description: "Please upload a valid video file.",
+      });
+      return;
+    }
+
+    setVideoUrl(URL.createObjectURL(file));
     setIsLoading(true);
     setReport(null);
+    setError(null);
     setEmergencyState('idle');
-    
-    // Simulate AI analysis delay
-    setTimeout(() => {
-      const newReport: Report = {
-        licensePlate: "KA-01-MM-1234",
-        timestamp: new Date().toLocaleString(),
-        location: "Bangalore, India",
-        eventDescription: "A severe head-on collision with a truck has occurred. Vehicle has sustained major front-end damage and airbags have deployed.",
-        severity: 'severe'
-      };
-      setReport(newReport);
-      
-      // If incident is severe, trigger emergency response flow
-      if (newReport.severity === 'severe') {
-        setEmergencyState('contacting');
-        // Simulate contacting emergency services
-        setTimeout(() => {
-          setEmergencyState('contacted');
-        }, 2500);
-      }
 
+    try {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = async () => {
+        const base64Data = reader.result as string;
+        const result = await reportDrivingIncident(base64Data);
+        if (result.success) {
+          setReport(result.data);
+          if (result.data.severity === 'severe') {
+            setEmergencyState('contacting');
+            setTimeout(() => {
+              setEmergencyState('contacted');
+            }, 2500);
+          }
+        } else {
+          setError(result.error);
+        }
+        setIsLoading(false);
+      };
+      reader.onerror = () => {
+        setError("Failed to read the video file.");
+        setIsLoading(false);
+      };
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred.";
+      setError(errorMessage);
       setIsLoading(false);
-    }, 3000);
+    }
+  };
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
   };
 
   return (
@@ -68,55 +90,67 @@ export default function LivePage() {
         <Card className="overflow-hidden shadow-lg">
           <CardHeader>
             <CardTitle>Onboard Camera</CardTitle>
-            <CardDescription>Real-time feed from the primary dashcam.</CardDescription>
+            <CardDescription>Upload a video to simulate a real-time incident.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="aspect-video w-full relative rounded-lg overflow-hidden border">
-              {dashcamImage && (
-                <Image
-                  src={dashcamImage.imageUrl}
-                  alt={dashcamImage.description}
-                  data-ai-hint={dashcamImage.imageHint}
-                  fill
-                  className="object-cover"
-                  priority
-                />
+            <div className="aspect-video w-full relative rounded-lg overflow-hidden border border-dashed flex items-center justify-center bg-muted">
+              {videoUrl ? (
+                <video src={videoUrl} controls className="w-full h-full object-contain" />
+              ) : (
+                <div className="text-center text-muted-foreground p-4">
+                  <FileVideo className="mx-auto h-12 w-12" />
+                  <p className="mt-2 text-sm">Upload a video to begin analysis.</p>
+                </div>
               )}
-              <div className="absolute top-2 right-2 flex items-center gap-2 bg-black/50 text-white px-2 py-1 rounded-md text-sm">
-                <span className="relative flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
-                </span>
-                LIVE
-              </div>
+               {!videoUrl && (
+                  <div className="absolute top-2 right-2 flex items-center gap-2 bg-black/50 text-white px-2 py-1 rounded-md text-sm">
+                    OFFLINE
+                  </div>
+               )}
             </div>
+             <Input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
+                accept="video/*"
+                disabled={isLoading}
+              />
             <Button
-              onClick={handleSimulateIncident}
+              onClick={handleUploadClick}
               disabled={isLoading}
-              className="w-full mt-4 bg-accent text-accent-foreground hover:bg-accent/90"
+              className="w-full mt-4"
               size="lg"
             >
-              {isLoading ? (
-                <Loader2 className="animate-spin" />
-              ) : (
-                "Simulate Severe Incident"
-              )}
+              <UploadCloud className="mr-2" />
+              {isLoading ? "Analyzing..." : videoUrl ? "Upload Another Video" : "Upload Video & Analyze"}
             </Button>
           </CardContent>
         </Card>
 
         {isLoading && (
-          <Card className="shadow-lg animate-pulse">
+          <Card className="shadow-lg">
             <CardHeader>
-              <div className="h-6 bg-muted rounded w-3/4"></div>
-              <div className="h-4 bg-muted rounded w-1/2 mt-2"></div>
+                <CardTitle className="flex items-center gap-2 text-primary">
+                    <Loader2 className="animate-spin" />
+                    Analyzing Incident...
+                </CardTitle>
+                <CardDescription>The AI is processing the video to generate a report. Please wait.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="h-4 bg-muted rounded w-full"></div>
-              <div className="h-4 bg-muted rounded w-full"></div>
-              <div className="h-4 bg-muted rounded w-3/4"></div>
+            <CardContent className="space-y-4 pt-6">
+              <div className="h-4 bg-muted rounded w-full animate-pulse"></div>
+              <div className="h-4 bg-muted rounded w-full animate-pulse delay-75"></div>
+              <div className="h-4 bg-muted rounded w-3/4 animate-pulse delay-150"></div>
             </CardContent>
           </Card>
+        )}
+        
+        {error && !report && (
+            <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Analysis Failed</AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+            </Alert>
         )}
 
         {report && (
@@ -149,15 +183,15 @@ export default function LivePage() {
                       <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
                           <Calendar className="text-primary"/>
                           <div>
-                              <p className="text-muted-foreground">Date</p>
-                              <p className="font-medium">{new Date(report.timestamp).toLocaleDateString()}</p>
+                              <p className="text-muted-foreground">Date & Time</p>
+                              <p className="font-medium">{report.timestamp}</p>
                           </div>
                       </div>
                        <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
                           <Clock className="text-primary"/>
                           <div>
                               <p className="text-muted-foreground">Time</p>
-                              <p className="font-medium">{new Date(report.timestamp).toLocaleTimeString()}</p>
+                              <p className="font-medium">{new Date().toLocaleTimeString()}</p>
                           </div>
                       </div>
                   </div>
@@ -224,6 +258,11 @@ export default function LivePage() {
             )}
           </>
         )}
+         {!isLoading && !report && !error && !videoUrl && (
+            <div className="text-center text-muted-foreground p-8 border rounded-lg border-dashed">
+                <p>Upload a video to simulate an incident and generate an AI report.</p>
+            </div>
+         )}
       </div>
     </div>
   );

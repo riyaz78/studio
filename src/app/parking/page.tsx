@@ -1,63 +1,73 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { PageHeader } from "@/components/page-header";
-import { Loader2, Car, MapPin, Calendar, Clock, ScrollText, ShieldAlert } from "lucide-react";
+import { Loader2, Car, ScrollText, ShieldAlert, AlertTriangle, UploadCloud, FileVideo } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { detectParkingIncident } from "@/lib/actions/ai";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
-type Report = {
-  licensePlate: string;
-  incidentType: 'hit_and_run' | 'theft_attempt' | 'other';
-  description: string;
-};
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import type { DetectParkingIncidentOutput } from "@/ai/flows/detect-parking-incident";
 
 export default function ParkingPage() {
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  
   const [isLoading, setIsLoading] = useState(false);
-  const [report, setReport] = useState<Report | null>(null);
+  const [report, setReport] = useState<DetectParkingIncidentOutput | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const parkingImage = PlaceHolderImages.find(img => img.id === 'parking-lot-view');
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-  const handleSimulateIncident = async () => {
+    if (!file.type.startsWith("video/")) {
+      toast({
+        variant: "destructive",
+        title: "Invalid File Type",
+        description: "Please upload a valid video file.",
+      });
+      return;
+    }
+
+    setVideoUrl(URL.createObjectURL(file));
     setIsLoading(true);
     setReport(null);
     setError(null);
-    
-    // In a real app, this would come from a live video feed
-    const videoDataUri = "data:video/mp4;base64,....."; 
 
     try {
-      const result = await detectParkingIncident(videoDataUri);
-      if (result.success) {
-        setReport(result.data);
-      } else {
-        setError(result.error);
-        setReport({
-          licensePlate: "KA-51-XY-5678",
-          incidentType: "hit_and_run",
-          description: "A person in a red shirt scraped the rear bumper of the vehicle and fled the scene.",
-        });
-      }
-    } catch (e) {
-      const errorMessage = e instanceof Error ? e.message : "An unexpected error occurred.";
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = async () => {
+        const base64Data = reader.result as string;
+        const result = await detectParkingIncident(base64Data);
+        if (result.success) {
+          setReport(result.data);
+        } else {
+          setError(result.error);
+        }
+        setIsLoading(false);
+      };
+      reader.onerror = () => {
+        setError("Failed to read the video file.");
+        setIsLoading(false);
+      };
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred.";
       setError(errorMessage);
-       setReport({
-          licensePlate: "KA-51-XY-5678",
-          incidentType: "hit_and_run",
-          description: "A person in a red shirt scraped the rear bumper of the vehicle and fled the scene.",
-        });
-    } finally {
       setIsLoading(false);
     }
   };
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
   
-  const getIncidentTitle = (type: Report['incidentType']) => {
+  const getIncidentTitle = (type: DetectParkingIncidentOutput['incidentType']) => {
     switch (type) {
         case 'hit_and_run': return 'Hit and Run Detected';
         case 'theft_attempt': return 'Theft Attempt Detected';
@@ -72,57 +82,63 @@ export default function ParkingPage() {
         <Card className="overflow-hidden shadow-lg">
           <CardHeader>
             <CardTitle>Parking Surveillance</CardTitle>
-            <CardDescription>The system is monitoring for incidents while parked.</CardDescription>
+            <CardDescription>Upload a video to check for parking incidents.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="aspect-video w-full relative rounded-lg overflow-hidden border">
-              {parkingImage && (
-                <Image
-                  src={parkingImage.imageUrl}
-                  alt={parkingImage.description}
-                  data-ai-hint={parkingImage.imageHint}
-                  fill
-                  className="object-cover"
-                  priority
-                />
+            <div className="aspect-video w-full relative rounded-lg overflow-hidden border border-dashed flex items-center justify-center bg-muted">
+              {videoUrl ? (
+                  <video src={videoUrl} controls className="w-full h-full object-contain" />
+                ) : (
+                  <div className="text-center text-muted-foreground p-4">
+                    <FileVideo className="mx-auto h-12 w-12" />
+                    <p className="mt-2 text-sm">Upload a video to begin analysis.</p>
+                  </div>
               )}
                <div className="absolute top-2 right-2 flex items-center gap-2 bg-blue-500/80 text-white px-2 py-1 rounded-md text-sm">
                 <ShieldAlert className="size-4" />
                 ARMED
               </div>
             </div>
+            <Input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                className="hidden"
+                accept="video/*"
+                disabled={isLoading}
+              />
             <Button
-              onClick={handleSimulateIncident}
+              onClick={handleUploadClick}
               disabled={isLoading}
-              className="w-full mt-4 bg-accent text-accent-foreground hover:bg-accent/90"
+              className="w-full mt-4"
               size="lg"
             >
+               <UploadCloud className="mr-2" />
               {isLoading ? (
-                <Loader2 className="animate-spin" />
+                "Analyzing..."
               ) : (
-                "Simulate Parking Incident"
+                videoUrl ? "Upload Another Video" : "Upload Video & Analyze"
               )}
             </Button>
           </CardContent>
         </Card>
 
         {isLoading && (
-          <Card className="shadow-lg animate-pulse">
+          <Card className="shadow-lg">
             <CardHeader>
-              <div className="h-6 bg-muted rounded w-3/4"></div>
-              <div className="h-4 bg-muted rounded w-1/2 mt-2"></div>
+                <CardTitle className="flex items-center gap-2 text-primary">
+                    <Loader2 className="animate-spin" />
+                    Analyzing Footage...
+                </CardTitle>
+                <CardDescription>The AI is scanning the video for parking incidents.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="h-4 bg-muted rounded w-full"></div>
-              <div className="h-4 bg-muted rounded w-full"></div>
-              <div className="h-4 bg-muted rounded w-3/4"></div>
-            </CardContent>
           </Card>
         )}
 
         {error && !report && (
             <Alert variant="destructive">
-                <AlertTitle>Simulation Error</AlertTitle>
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Analysis Error</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
             </Alert>
         )}
@@ -131,7 +147,7 @@ export default function ParkingPage() {
           <Card className="shadow-lg animate-in fade-in-50">
             <CardHeader>
               <CardTitle>Parking Incident Alert</CardTitle>
-              <CardDescription>An incident was detected and an alert has been sent.</CardDescription>
+              <CardDescription>An incident was detected and an alert has been generated.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 <Alert variant="destructive">
@@ -165,6 +181,13 @@ export default function ParkingPage() {
             </CardContent>
           </Card>
         )}
+
+        {!isLoading && !report && !error && !videoUrl && (
+          <div className="text-center text-muted-foreground p-8 border rounded-lg border-dashed">
+              <p>Upload a video to scan for hit & runs or theft attempts.</p>
+          </div>
+        )}
+
       </div>
     </div>
   );
