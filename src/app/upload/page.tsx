@@ -72,6 +72,8 @@ export default function UploadPage() {
   const handleUploadClick = () => {
     fileInputRef.current?.click();
   };
+  
+  const boundingBox = analysisResult?.licensePlate?.box;
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -80,7 +82,7 @@ export default function UploadPage() {
         <Card className="w-full max-w-4xl mx-auto shadow-lg">
           <CardHeader>
             <CardTitle>Manual Incident Report</CardTitle>
-            <CardDescription>Upload a video of the incident for AI analysis.</CardDescription>
+            <CardDescription>Upload a video of an incident for automatic AI analysis.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid lg:grid-cols-2 gap-6 items-start">
@@ -94,13 +96,30 @@ export default function UploadPage() {
                   accept="video/*"
                   disabled={isLoading}
                 />
-                <Button onClick={handleUploadClick} disabled={isLoading} className="w-full" size="lg" variant="outline">
+                <Button onClick={handleUploadClick} disabled={isLoading} className="w-full" size="lg">
                   <UploadCloud className="mr-2" />
-                  {videoUrl ? "Upload another video" : "Choose video to upload"}
+                  {isLoading ? "Analyzing..." : (videoUrl ? "Upload another video" : "Choose Video & Analyze")}
                 </Button>
-                <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center border border-dashed overflow-hidden">
+                <div className="aspect-video w-full bg-muted rounded-lg flex items-center justify-center border border-dashed overflow-hidden relative">
                   {videoUrl ? (
-                    <video src={videoUrl} controls className="w-full h-full object-contain" />
+                    <>
+                      <video src={videoUrl} controls className="w-full h-full object-contain" />
+                       {boundingBox && (
+                        <div
+                          className="absolute border-2 border-red-500 bg-red-500/20"
+                          style={{
+                            left: `${boundingBox.x}%`,
+                            top: `${boundingBox.y}%`,
+                            width: `${boundingBox.width}%`,
+                            height: `${boundingBox.height}%`,
+                          }}
+                        >
+                          <span className="absolute -top-6 left-0 text-xs font-semibold text-white bg-red-500 px-1.5 py-0.5 rounded-sm">
+                            {analysisResult?.licensePlate.number}
+                          </span>
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <div className="text-center text-muted-foreground p-4">
                       <FileVideo className="mx-auto h-12 w-12" />
@@ -138,7 +157,7 @@ export default function UploadPage() {
                             <Car className="text-primary"/>
                             <div>
                                 <p className="text-sm text-muted-foreground">License Plate</p>
-                                <p className="font-mono font-semibold text-base">{analysisResult.licensePlate}</p>
+                                <p className="font-mono font-semibold text-base">{analysisResult.licensePlate.number}</p>
                             </div>
                         </div>
                         <Separator />

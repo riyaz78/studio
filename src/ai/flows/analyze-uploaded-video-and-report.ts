@@ -20,7 +20,17 @@ const AnalyzeUploadedVideoAndReportInputSchema = z.object({
 export type AnalyzeUploadedVideoAndReportInput = z.infer<typeof AnalyzeUploadedVideoAndReportInputSchema>;
 
 const AnalyzeUploadedVideoAndReportOutputSchema = z.object({
-  licensePlate: z.string().describe('The license plate number of the vehicle involved.'),
+  licensePlate: z.object({
+    number: z.string().describe('The license plate number of the vehicle involved.'),
+    box: z
+      .object({
+        x: z.number().describe('The x-coordinate of the top-left corner of the bounding box (percentage).'),
+        y: z.number().describe('The y-coordinate of the top-left corner of the bounding box (percentage).'),
+        width: z.number().describe('The width of the bounding box (percentage).'),
+        height: z.number().describe('The height of the bounding box (percentage).'),
+      })
+      .describe('A bounding box around the license plate.'),
+  }),
   location: z.string().describe('The location of the incident (pre-filled as Bangalore).'),
   date: z.string().describe('The date of the incident.'),
   time: z.string().describe('The time of the incident.'),
@@ -38,12 +48,20 @@ const analyzeVideoPrompt = ai.definePrompt({
   name: 'analyzeVideoPrompt',
   input: {schema: AnalyzeUploadedVideoAndReportInputSchema},
   output: {schema: AnalyzeUploadedVideoAndReportOutputSchema},
-  prompt: `You are an AI assistant specializing in analyzing car incident videos.\n\nYou will analyze the provided video and extract the following information:\n- License plate number of the other vehicle\n- Location of the incident (default to Bangalore)\n- Date and time of the incident\n- A brief description of the incident\n\nAnalyze the following video:\n{{media url=videoDataUri}}\n\nProvide the extracted information in the following format:\n{\n  "licensePlate": "<license plate number>",
-  "location": "Bangalore",
-  "date": "<date of incident>",
-  "time": "<time of incident>",
-  "incidentDescription": "<brief description of the incident>"
-}`,
+  prompt: `You are an AI assistant specializing in analyzing car incident videos. If the video does not show a clear incident, generate a realistic but simulated incident report based on the context.
+
+You will analyze the provided video and extract the following information:
+- License plate number of the other vehicle involved and a bounding box for it.
+- Location of the incident (default to Bangalore).
+- Date and time of the incident.
+- A brief description of the incident.
+
+Bounding box coordinates (x, y, width, height) should be percentages of the total video dimensions.
+
+Analyze the following video:
+{{media url=videoDataUri}}
+
+Provide the extracted information in the required JSON format.`,
 });
 
 const analyzeUploadedVideoAndReportFlow = ai.defineFlow(
